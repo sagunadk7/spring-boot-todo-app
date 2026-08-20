@@ -1,34 +1,54 @@
 package com.sagun.todoapp.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 
 import java.time.Instant;
 
 @Entity
 @Table(name="items")
-public class Item {
+@Getter
+@Setter
+public  class Item {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    public Long ItemId;
+    private  Long ItemId;
 
-    @Column(nullable = false)
-    public String title;
-    @Column(nullable = false)
-    public String description;
+    @Column(nullable = false,length = 100)
+    private  String title;
 
-    @ManyToOne(fetch=FetchType.LAZY)
+    @Column(nullable = false, length = 300)
+    private  String description;
+
+    @ManyToOne(fetch=FetchType.LAZY,optional = false)
     @JoinColumn(name="user_id",nullable = false,updatable = false)
-    public User user;
-    public Item(){};
+    private  User user;
 
-    @CreatedDate
     @Column(nullable = false,updatable = false)
-    public Instant createdAt;
+    private  Instant createdAt;
 
-    @CreatedDate
     @Column(nullable = false)
-    public Instant updatedAt;
+    private  Instant updatedAt;
+
+    @Column(nullable = false)
+    private boolean completed;
+
+    public  Item(){};
+
+    @PrePersist
+    protected void onCreate(){
+        Instant now = Instant.now();
+        createdAt = now;
+        updatedAt  = now;
+    }
+
+    @PreUpdate
+    protected void onUpdate(){
+        updatedAt = Instant.now();
+    }
+
 
 }
