@@ -8,10 +8,7 @@ import com.sagun.todoapp.entity.User;
 import com.sagun.todoapp.service.UserService;
 import com.sagun.todoapp.utils.JwtUtils;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -43,6 +40,11 @@ public class UserController {
     @PostMapping("/change-password")
     public String changePassword(@RequestBody UserPasswordChangeDto userPasswordChangeDto){
         return userService.changePassword(userPasswordChangeDto);
+    }
+
+    @GetMapping("/check")
+    public void s(){
+        throw new RuntimeException();
     }
 
 }

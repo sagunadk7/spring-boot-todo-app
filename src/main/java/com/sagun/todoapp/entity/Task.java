@@ -1,21 +1,22 @@
 package com.sagun.todoapp.entity;
 
+import com.sagun.todoapp.enums.TaskPriority;
+import com.sagun.todoapp.enums.TaskStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import org.springframework.data.annotation.CreatedDate;
 
 import java.time.Instant;
 
 @Entity
-@Table(name="items")
+@Table(name="tasks")
 @Getter
 @Setter
-public  class Item {
+public  class Task {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private  Long ItemId;
+    private  Long TaskId;
 
     @Column(nullable = false,length = 100)
     private  String title;
@@ -36,7 +37,15 @@ public  class Item {
     @Column(nullable = false)
     private boolean completed;
 
-    public  Item(){};
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false,length = 10)
+    public TaskPriority priority;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    public TaskStatus status;
+
+    public  Task(){}
 
     @PrePersist
     protected void onCreate(){
@@ -44,7 +53,6 @@ public  class Item {
         createdAt = now;
         updatedAt  = now;
     }
-
     @PreUpdate
     protected void onUpdate(){
         updatedAt = Instant.now();

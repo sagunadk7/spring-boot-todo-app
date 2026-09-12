@@ -33,7 +33,7 @@ public  class User implements UserDetails {
 
     @OneToMany(mappedBy = "user",cascade = CascadeType.ALL,orphanRemoval = true)
     @Column(nullable = false)
-    private  List<Item> userItems=new ArrayList<>();
+    private  List<Task> userTasks=new ArrayList<>();
 
 
     @Column(nullable = false,updatable = false)
