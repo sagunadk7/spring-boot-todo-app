@@ -1,34 +1,38 @@
 # Spring Boot To-Do App
 
-A Java/Spring Boot CRUD application for managing personal tasks, with user registration, login, and JWT-based authentication. Tasks support descriptions, priorities, statuses, completion tracking, and timestamps.
+A RESTful task-management backend built with Java and Spring Boot. It supports user registration and login, JWT authentication, and CRUD operations for tasks owned by the authenticated user.
 
 ## Features
 
-- Register and log in users
-- JWT authentication for protected API routes
-- Create, list, retrieve, update, and delete tasks
-- Task priorities: `HIGH`, `MEDIUM`, `LOW`
-- Task statuses: `TODO`, `IN_PROGRESS`, `COMPLETED`
-- Paginated task listing, with sorting by supported fields
-- PostgreSQL persistence through Spring Data JPA
+- User registration and credential validation
+- JWT-protected API routes
+- Task creation, retrieval, update, deletion, and pagination
+- Task priorities (`HIGH`, `MEDIUM`, `LOW`)
+- Task statuses (`TODO`, `IN_PROGRESS`, `COMPLETED`)
+- BCrypt password encoding
+- PostgreSQL persistence with Spring Data JPA
 
-## Technology stack
+## Tech Stack
 
 - Java 21
 - Spring Boot 4.1.0
-- Spring Web MVC, Spring Security, Spring Data JPA
+- Spring Web MVC
+- Spring Security
+- Spring Data JPA
 - PostgreSQL
+- JJWT 0.12.6
+- Lombok
 - Maven Wrapper
-- JJWT 0.12.6 and Lombok
 
 ## Prerequisites
 
 - JDK 21
 - PostgreSQL
+- Git
 
-A Maven Wrapper is included, so a separate Maven installation is not required.
+Maven is optional because the Maven Wrapper is included.
 
-## Getting started
+## Getting Started
 
 1. Clone the repository:
 
@@ -37,9 +41,9 @@ A Maven Wrapper is included, so a separate Maven installation is not required.
    cd spring-boot-todo-app
    ```
 
-2. Create a PostgreSQL database. The current datasource configuration uses `mytodoapp` on `localhost:5432`.
+2. Create a PostgreSQL database named `mytodoapp`.
 
-3. Configure the database connection in `src/main/resources/application.properties` (or replace the current values with environment-specific configuration):
+3. Update `src/main/resources/application.properties` with your PostgreSQL credentials:
 
    ```properties
    spring.datasource.url=jdbc:postgresql://localhost:5432/mytodoapp
@@ -47,66 +51,103 @@ A Maven Wrapper is included, so a separate Maven installation is not required.
    spring.datasource.password=your_database_password
    ```
 
-4. Start the application:
+4. Run the application:
 
    ```bash
-   # macOS / Linux
    ./mvnw spring-boot:run
+   ```
 
-   # Windows
+   Windows:
+
+   ```powershell
    mvnw.cmd spring-boot:run
    ```
 
-   The default Spring Boot port is `8080`.
+The API is available at `http://localhost:8080` by default.
 
-## Authentication
+## API Usage
 
-Register and log in through the public authentication endpoints. Login returns a JWT. Include it when calling protected endpoints:
+### Register
 
-```http
-Authorization: Bearer <your-jwt>
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "demo",
+    "email": "demo@example.com",
+    "password": "StrongPassword1!"
+  }'
 ```
 
-The current security configuration permits `/api/v1/auth/register`, `/api/v1/auth/login`, and `/api/v1/auth/check`; other routes require authentication. CORS is currently configured for `http://127.0.0.1:5500`.
+### Login
 
-> **Security warning:** The repository currently defines a JWT signing secret in source code and database credentials in `application.properties`. Replace these with secure external configuration before deployment, and rotate any credentials that have been shared. Never commit production secrets.
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "demo",
+    "email": "demo@example.com",
+    "password": "StrongPassword1!"
+  }'
+```
 
-## API overview
+The login response contains a JWT:
+
+```json
+{
+  "name": "demo",
+  "email": "demo@example.com",
+  "token": "<jwt>"
+}
+```
+
+Send the token as a bearer token for protected endpoints:
+
+```http
+Authorization: Bearer <jwt>
+```
+
+### Create a Task
+
+```bash
+curl -X POST http://localhost:8080/api/v1/tasks/user \
+  -H "Authorization: Bearer <jwt>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Plan the week",
+    "description": "Write down key priorities",
+    "priority": "MEDIUM"
+  }'
+```
+
+## API Overview
 
 Base path: `/api/v1`
 
 ### Authentication
 
-| Method | Path | Purpose | Access |
+| Method | Endpoint | Purpose | Access |
 | --- | --- | --- | --- |
-| `POST` | `/api/v1/auth/register` | Register a user | Public |
-| `POST` | `/api/v1/auth/login` | Authenticate and receive a JWT | Public |
-| `POST` | `/api/v1/auth/change-password` | Change a password | Authenticated |
-| `GET` | `/api/v1/auth/check` | Check route (currently throws an exception) | Public |
+| `POST` | `/auth/register` | Register a user | Public |
+| `POST` | `/auth/login` | Authenticate and receive a JWT | Public |
+| `POST` | `/auth/change-password` | Change a password | Authenticated |
+| `GET` | `/auth/check` | Test route; currently throws an exception | Public |
 
 ### Tasks
 
-| Method | Path | Purpose | Access |
+| Method | Endpoint | Purpose | Access |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/tasks/user` | List the authenticated user's tasks; supports Spring `Pageable` query parameters | Authenticated |
-| `GET` | `/api/v1/tasks/user/{taskId}` | Retrieve a task by ID | Authenticated |
-| `POST` | `/api/v1/tasks/user` | Create a task | Authenticated |
-| `PATCH` | `/api/v1/tasks/user` | Update a task | Authenticated |
-| `DELETE` | `/api/v1/tasks/user/{taskId}` | Delete a task | Authenticated |
+| `GET` | `/tasks/user` | List tasks with Spring `Pageable` parameters | Authenticated |
+| `GET` | `/tasks/user/{taskId}` | Retrieve a task by ID | Authenticated |
+| `POST` | `/tasks/user` | Create a task | Authenticated |
+| `PATCH` | `/tasks/user` | Update a task | Authenticated |
+| `DELETE` | `/tasks/user/{taskId}` | Delete a task | Authenticated |
 
-A task creation request has this shape:
+Paginated requests can use parameters such as `page=0`, `size=10`, and `sort=createdAt,desc`.
 
-```json
-{
-  "title": "Plan the week",
-  "description": "Write down key priorities",
-  "priority": "MEDIUM"
-}
-```
+Enum values are case-sensitive: use `HIGH`, `MEDIUM`, or `LOW` for priority and `TODO`, `IN_PROGRESS`, or `COMPLETED` for status.
 
-The update request uses the `TaskUpdateDto` fields: `TaskId`, `title`, `status`, `completed`, `priority`, `description`, and `updatedAt`. Enum values are case-sensitive.
-
-## Build and tests
+## Build and Test
 
 ```bash
 ./mvnw test
@@ -115,22 +156,30 @@ The update request uses the `TaskUpdateDto` fields: `TaskId`, `title`, `status`,
 
 On Windows, use `mvnw.cmd` instead of `./mvnw`.
 
-## Project structure
+## Project Structure
 
 ```text
 src/main/java/com/sagun/todoapp/
-├── config/       # Spring Security and CORS configuration
-├── controller/   # Authentication and task REST endpoints
-├── dto/          # API request and response objects
-├── entity/       # User and task JPA entities
-├── enums/        # Task priority and status values
+├── config/       # Security and CORS configuration
+├── controller/   # REST controllers
+├── dto/          # Request and response records
+├── entity/       # JPA entities
+├── enums/        # Task priority and status enums
+├── exceptions/   # Exception handling
 ├── filter/       # JWT request filter
 ├── repository/   # Spring Data repositories
-├── service/      # User and task business logic
+├── service/      # Application services
 └── utils/        # JWT and password utilities
-src/test/         # Tests
 ```
 
-## Notes
+## Configuration Notes
 
-The project currently uses Hibernate `ddl-auto=update`; review database and schema-management settings before production use. No license is specified in the repository.
+- Hibernate DDL mode is set to `update`. Review this setting before deploying to a production database.
+- CORS currently allows only `http://127.0.0.1:5500`.
+- JWTs expire after one hour.
+
+> **Security warning:** The current source contains a hard-coded JWT signing key and `application.properties` contains database credentials. Move all secrets to environment-specific configuration before deployment and rotate credentials that are already exposed.
+
+## License
+
+No license is currently specified.
